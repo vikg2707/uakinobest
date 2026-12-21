@@ -14,7 +14,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
       - run: |
           rm -rf src_zip /tmp/gradle
           ZIP_FILE=$(ls -1 uakinobest*.zip | head -n 1)
