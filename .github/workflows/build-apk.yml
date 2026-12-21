@@ -10,14 +10,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o uakinobest-auto-apk.zip -d src_zip && ls -la src_zip
+      - run: unzip -o uakinobest-auto-apk.zip -d src_zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
       - run: |
           cd src_zip
-          chmod +x gradlew || true
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+            repositories {
+              google()
+              mavenCentral()
+              gradlePluginPortal()
+            }
+          }
+          dependencyResolutionManagement {
+            repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+            repositories {
+              google()
+              mavenCentral()
+            }
+          }
+          rootProject.name = "uakinobest"
+          include(":app")
+          EOF
           gradle wrapper --gradle-version 8.7 --distribution-type bin
           ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
