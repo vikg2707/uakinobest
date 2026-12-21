@@ -10,19 +10,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o uakinobest-auto-apk.zip -d src_zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+      - uses: android-actions/setup-android@v3
       - run: |
+          rm -rf src_zip /tmp/gradle
+          ZIP_FILE=$(ls -1 uakinobest*.zip | head -n 1)
+          unzip -o "$ZIP_FILE" -d src_zip
           cd src_zip
+
           cat << 'EOF' > settings.gradle.kts
           pluginManagement {
             repositories {
+              gradlePluginPortal()
               google()
               mavenCentral()
-              gradlePluginPortal()
             }
           }
           dependencyResolutionManagement {
@@ -35,42 +39,12 @@ jobs:
           rootProject.name = "uakinobest"
           include(":app")
           EOF
-          cat << 'EOF' > app/build.gradle.kts
-          plugins {
-            id("com.android.application")
-            id("org.jetbrains.kotlin.android")
-          }
-          android {
-            namespace = "ua.app.streaming.uakino"
-            compileSdk = 34
-            defaultConfig {
-              applicationId = "ua.app.streaming.uakino"
-              minSdk = 24
-              targetSdk = 34
-              versionCode = 1
-              versionName = "1.0.0"
-              buildConfigField("String", "ADMIN_BASE_URL", "\"http://192.168.1.50:8080\"")
-              buildConfigField("String", "DEFAULT_SOURCE_URL", "\"https://uakino.best/ua/\"")
-              buildConfigField("String", "GEMINI_MODEL", "\"models/gemini-3.5-flash-lite\"")
-            }
-            buildFeatures { buildConfig = true }
-            compileOptions {
-              sourceCompatibility = JavaVersion.VERSION_17
-              targetCompatibility = JavaVersion.VERSION_17
-            }
-            kotlinOptions { jvmTarget = "17" }
-          }
-          dependencies {
-            implementation("androidx.core:core-ktx:1.13.1")
-            implementation("androidx.appcompat:appcompat:1.7.0")
-            implementation("com.squareup.okhttp3:okhttp:4.12.0")
-            implementation("androidx.media3:media3-exoplayer:1.4.1")
-            implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
-            implementation("androidx.media3:media3-ui:1.4.1")
-          }
-          EOF
-          gradle wrapper --gradle-version 8.7 --distribution-type bin
-          ./gradlew assembleDebug --no-daemon --stacktrace
+
+          printf "sdk.dir=%s\n" "$ANDROID_HOME" > local.properties
+
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp/gradle
+          /tmp/gradle/gradle-8.7/bin/gradle assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: uakinobest-apk
