@@ -1,0 +1,26 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o uakinobest-auto-apk.zip -d src_zip && ls -la src_zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: |
+          cd src_zip
+          chmod +x gradlew || true
+          gradle wrapper --gradle-version 8.7 --distribution-type bin
+          ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uakinobest-apk
+          path: src_zip/app/build/outputs/apk/debug/*.apk
